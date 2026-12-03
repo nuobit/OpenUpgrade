@@ -169,6 +169,18 @@ def _handle_mail_template_multi_attachment(env):
         )
 
 
+def _discuss_channel_remove_inactive_members(env):
+    """Remove the partners without an active user from the channels restricted to a
+    group, as Odoo does when it archives a user: v17 no longer reads them with sudo
+    """
+    members = env["discuss.channel.member"].search(
+        [("channel_id.group_public_id", "!=", False)]
+    )
+    partners = members.partner_id.filtered(lambda x: not x.user_ids)
+    partners -= env.ref("base.partner_root")
+    openupgrade.safe_unlink(members.filtered(lambda x: x.partner_id in partners))
+
+
 @openupgrade.migrate()
 def migrate(env, version):
     openupgrade.load_data(env, "mail", "17.0.1.15/noupdate_changes.xml")
@@ -183,3 +195,4 @@ def migrate(env, version):
     _fill_mail_message_outgoing(env)
     _mail_activity_plan_template(env)
     _handle_mail_template_multi_attachment(env)
+    _discuss_channel_remove_inactive_members(env)
